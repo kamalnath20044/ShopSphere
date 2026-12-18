@@ -1,77 +1,136 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { User, Lock, Eye, EyeOff, ShoppingBag, ShieldCheck, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authAPI } from '../services/api';
 import toast from 'react-hot-toast';
-import { FiMail, FiLock, FiEye, FiEyeOff } from 'react-icons/fi';
 import '../styles/Auth.css';
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+
+    if (!username.trim() || !password) {
+      setErrorMsg('Please enter both your username and password.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await authAPI.login({ username, password });
+      const res = await authAPI.login({ username: username.trim(), password });
       login(res.data);
-      toast.success('Welcome back!');
+      toast.success(`Welcome back, ${res.data.fullName || res.data.username}!`);
       navigate('/');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Invalid credentials');
+      const msg = err.response?.data?.message || 'Invalid username or password';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <div className="auth-left">
-          <div className="auth-brand">
-            <span className="logo-icon">◆</span>
-            <h1>ShopSphere</h1>
-          </div>
-          <h2>Welcome Back</h2>
-          <p>Your premium shopping experience awaits</p>
-          <div className="auth-illustration">🛍️</div>
-        </div>
-        <div className="auth-right">
-          <form onSubmit={handleSubmit} className="auth-form">
-            <h2>Sign In</h2>
-            <p className="auth-subtitle">Enter your credentials to continue</p>
+  const fillDemoAdmin = () => {
+    setUsername('admin');
+    setPassword('admin123');
+    setErrorMsg('');
+  };
 
-            <div className="form-group">
-              <FiMail className="input-icon" />
-              <input type="text" placeholder="Username" value={username}
-                onChange={(e) => setUsername(e.target.value)} required />
+  return (
+    <div className="auth-page container">
+      <div className="auth-card">
+        <div className="auth-brand-panel">
+          <Link to="/" className="auth-brand-logo">
+            <span className="auth-logo-mark"><ShoppingBag size={20} /></span>
+            <span>ShopSphere</span>
+          </Link>
+
+          <div className="auth-brand-copy">
+            <h2>Welcome back to a smarter shopping experience</h2>
+            <p>Sign in to manage your shopping cart, saved wishlist, and live order tracking.</p>
+          </div>
+
+          <div className="auth-brand-footer">
+            <ShieldCheck size={17} />
+            <span>Encrypted password protection &amp; JWT session security</span>
+          </div>
+        </div>
+
+        <div className="auth-form-panel">
+          <form onSubmit={handleSubmit} className="auth-form" noValidate>
+            <div className="auth-form-head">
+              <h1>Sign In</h1>
+              <p>Enter your account credentials to continue</p>
             </div>
 
-            <div className="form-group">
-              <FiLock className="input-icon" />
-              <input type={showPass ? 'text' : 'password'} placeholder="Password"
-                value={password} onChange={(e) => setPassword(e.target.value)} required />
-              <button type="button" className="toggle-pass" onClick={() => setShowPass(!showPass)}>
-                {showPass ? <FiEyeOff /> : <FiEye />}
+            {errorMsg && <div className="alert-banner alert-error">{errorMsg}</div>}
+
+            <div className="auth-field">
+              <label htmlFor="login-username">Username</label>
+              <div className="auth-input-wrap">
+                <User size={17} className="auth-input-icon" />
+                <input
+                  id="login-username"
+                  type="text"
+                  placeholder="Enter your username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="login-password">Password</label>
+              <div className="auth-input-wrap">
+                <Lock size={17} className="auth-input-icon" />
+                <input
+                  id="login-password"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowPass(!showPass)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-lg auth-submit-btn" disabled={loading}>
+              {loading ? 'Signing in...' : <>Sign In <ArrowRight size={17} /></>}
+            </button>
+
+            <div className="demo-box">
+              <div>
+                <strong>Demo Admin Account</strong>
+                <span>Username: <code>admin</code> · Password: <code>admin123</code></span>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={fillDemoAdmin}>
+                Auto-Fill
               </button>
             </div>
 
-            <button type="submit" className="btn-submit" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign In'}
-            </button>
-
-            <p className="auth-switch">
-              Don't have an account? <Link to="/register">Sign Up</Link>
+            <p className="auth-switch-text">
+              New to ShopSphere? <Link to="/register">Create an account</Link>
             </p>
-
-            <div className="demo-credentials">
-              <p><strong>Demo Admin:</strong> admin / admin123</p>
-            </div>
           </form>
         </div>
       </div>
